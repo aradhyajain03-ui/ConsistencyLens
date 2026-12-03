@@ -1,0 +1,113 @@
+# Quick Demo Commands - Copy & Paste for Teacher Presentation
+
+## SETUP (Run Once)
+cd C:\Users\laksh\consistencylens
+docker compose up -d
+Start-Sleep -Seconds 30
+Start-Process "http://localhost:3000"
+
+---
+
+## USER-DEFINED FUNCTIONALITIES (1-14)
+
+# 1. Shadow Witness Anomaly Detector
+Invoke-RestMethod -Uri "http://localhost:3000/api/notes?category=finding" | ConvertTo-Json
+
+# 2. Chaos Injector (Explain the script)
+Get-Content .\run-phase3-partition.ps1 | Select-Object -First 30
+
+# 3. Live Topology Sync
+docker compose exec app node sync-topology.js
+Invoke-RestMethod -Uri "http://localhost:3000/api/topology" | ConvertTo-Json
+
+# 4. Experiment Export
+$exp = Invoke-RestMethod -Uri "http://localhost:3000/api/experiments"
+Invoke-WebRequest -Uri "http://localhost:3000/api/experiments/$($exp[0].runId)/export" -OutFile "export.md"
+Get-Content "export.md" | Select-Object -First 20
+
+# 5. Note Validator
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/notes" -Body (@{title=""; description="test"} | ConvertTo-Json) -ContentType "application/json"
+
+# 6. Real-time Audit Log Viewer
+Invoke-RestMethod -Uri "http://localhost:3000/api/audit-log?limit=10" | ConvertTo-Json
+
+# 7. Data Comparison Tool
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/experiments/write-concern-comparison" -Body "{}" -ContentType "application/json" | Out-Null
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/experiments/write-concern-comparison" -Body "{}" -ContentType "application/json" | Out-Null
+$exps = Invoke-RestMethod -Uri "http://localhost:3000/api/experiments"
+Invoke-RestMethod -Uri "http://localhost:3000/api/compare-experiments?token1=$($exps[0].runId)&token2=$($exps[1].runId)" | ConvertTo-Json
+
+# 8. Performance Metrics Dashboard
+Invoke-RestMethod -Uri "http://localhost:3000/api/performance?hours=24" | ConvertTo-Json
+
+# 9. Advanced Search with Filters
+Invoke-RestMethod -Uri "http://localhost:3000/api/notes/advanced-search?category=finding&status=open" | ConvertTo-Json
+
+# 10. Query Performance Analyzer
+$body = @{ collection = "experiment_notes"; query = @{ status = "open" } } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/query-analyzer" -Body $body -ContentType "application/json" | ConvertTo-Json
+
+# 11. Data Integrity Validator
+Invoke-RestMethod -Uri "http://localhost:3000/api/data-integrity" | ConvertTo-Json
+
+# 12. Collection Statistics Generator
+Invoke-RestMethod -Uri "http://localhost:3000/api/collection-stats" | ConvertTo-Json
+
+# 13. Replication Lag Monitor
+Invoke-RestMethod -Uri "http://localhost:3000/api/replication-lag" | ConvertTo-Json
+
+# 14. Custom Report Generator
+$body = @{ groupBy = "category"; aggregations = @{ count = $true } } | ConvertTo-Json -Depth 10
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/custom-report" -Body $body -ContentType "application/json" | ConvertTo-Json
+
+---
+
+## NOSQL FUNCTIONALITIES (15-24)
+
+# 15. Replica Set Configuration
+docker compose exec mongo1 mongosh --quiet --eval "rs.status()" | Select-String -Pattern "members|stateStr" | Select-Object -First 10
+
+# 16. Tunable Write Concerns
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/experiments/write-concern-comparison" -Body "{}" -ContentType "application/json" | ConvertTo-Json
+
+# 17. Change Streams
+Invoke-RestMethod -Uri "http://localhost:3000/api/shadow-witness-live" | ConvertTo-Json
+
+# 18. ACID Transactions
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/notes/bulk-archive" -Body (@{category="observation"} | ConvertTo-Json) -ContentType "application/json" | ConvertTo-Json
+
+# 19. Aggregation Pipeline
+# Show the script
+Get-Content .\scripts\phase5-evidence-report.js | Select-Object -First 30
+
+# 20. TTL Index
+docker compose exec mongo1 mongosh --quiet --eval "db.getSiblingDB('consistencylens').experiment_notes.getIndexes()" | Select-String -Pattern "ttl_archived"
+
+# 21. Geospatial Queries
+$body = @{ name = "NYC Data Center"; lng = -73.9857; lat = 40.7484 } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/locations" -Body $body -ContentType "application/json" | ConvertTo-Json
+Invoke-RestMethod -Uri "http://localhost:3000/api/locations/nearby?lng=-73.9857&lat=40.7484&maxDistance=10000" | ConvertTo-Json
+
+# 22. View Collections
+Invoke-RestMethod -Uri "http://localhost:3000/api/views/open-findings" | ConvertTo-Json
+
+# 23. Compound Indexes with Partial Filters
+docker compose exec mongo1 mongosh --quiet --eval "db.getSiblingDB('consistencylens').experiment_notes.getIndexes()" | Select-String -Pattern "open_notes_compound"
+
+# 24. Time-Series Collections
+docker compose exec mongo1 mongosh --quiet --eval "db.getSiblingDB('consistencylens').performance_metrics.stats()" | Select-String -Pattern "timeseries"
+
+---
+
+## WEB INTERFACE
+Start-Process "http://localhost:3000"
+
+## NEO4J GRAPH
+Start-Process "http://localhost:7474"
+# Login: neo4j / consistencylens
+# Query: MATCH graph = (project:Project {name: 'ConsistencyLens'})-[*1..4]->() RETURN graph;
+
+---
+
+## SUMMARY
+Write-Host "Total: 24 Functionalities (14 User-Defined + 10 NoSQL)" -ForegroundColor Green

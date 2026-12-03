@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ConsistencyLens Notes</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header><div><p class="eyebrow">MongoDB CRUD application</p><h1>ConsistencyLens Notes</h1><p>Record and review CAP-theorem observations stored in the MongoDB replica set.</p></div></header>
+  <main>
+    <section class="stats" aria-label="Note summary"><article><span id="total">0</span><small>Total notes</small></article><article><span id="open">0</span><small>Open</small></article><article><span id="verified">0</span><small>Verified</small></article></section>
+    
+    <!-- Navigation tabs -->
+    <nav class="tabs" aria-label="Feature tabs">
+      <button class="tab active" data-tab="notes">Notes</button>
+      <button class="tab" data-tab="audit">Audit Log</button>
+      <button class="tab" data-tab="query-analyzer">Query Analyzer</button>
+      <button class="tab" data-tab="integrity">Data Integrity</button>
+      <button class="tab" data-tab="replication">Replication Lag</button>
+      <button class="tab" data-tab="report">Custom Report</button>
+      <button class="tab" data-tab="locations">Geospatial</button>
+    </nav>
+
+    <!-- Notes Tab -->
+    <section class="tab-content active" id="notes-tab">
+      <section class="layout">
+        <form id="note-form" class="panel">
+          <h2 id="form-title">Add experiment note</h2>
+          <input type="hidden" id="note-id">
+          <label>Title<input id="title" maxlength="100" required placeholder="e.g. Majority write was rejected"></label>
+          <label>Description<textarea id="description" maxlength="1000" placeholder="What did you observe?"></textarea></label>
+          <label>Category<select id="category"><option value="observation">Observation</option><option value="finding">Finding</option><option value="question">Question</option></select></label>
+          <label>Status<select id="status"><option value="open">Open</option><option value="verified">Verified</option><option value="archived">Archived</option></select></label>
+          <div class="actions"><button type="submit">Save note</button><button type="button" id="cancel" class="secondary" hidden>Cancel edit</button></div>
+          <p id="message" role="status"></p>
+        </form>
+        <section class="panel"><div class="toolbar"><h2>Stored notes</h2><select id="filter-status"><option value="">All statuses</option><option value="open">Open</option><option value="verified">Verified</option><option value="archived">Archived</option></select></div><div id="notes" class="notes" aria-live="polite"></div></section>
+      </section>
+    </section>
+
+    <!-- Audit Log Tab -->
+    <section class="tab-content" id="audit-tab">
+      <section class="panel">
+        <div class="toolbar"><h2>Real-time Audit Log</h2><button id="refresh-audit" class="secondary">Refresh</button></div>
+        <div id="audit-log" class="notes" aria-live="polite"></div>
+      </section>
+    </section>
+
+
+
+    <!-- Query Analyzer Tab -->
+    <section class="tab-content" id="query-analyzer-tab">
+      <section class="panel">
+        <h2>Query Performance Analyzer</h2>
+        <form id="query-analyzer-form">
+          <label>Collection<select id="qa-collection"><option value="experiment_notes">experiment_notes</option><option value="shadow_witness_live">shadow_witness_live</option><option value="experiment_notes_audit">experiment_notes_audit</option></select></label>
+          <label>Query (JSON)<textarea id="qa-query" placeholder='{"status":"open","category":"finding"}' rows="3"></textarea></label>
+          <label>Sort (JSON, optional)<textarea id="qa-sort" placeholder='{"updatedAt":-1}' rows="2"></textarea></label>
+          <label><input type="checkbox" id="qa-historical"> Include historical performance metrics</label>
+          <button type="submit">Analyze Query</button>
+        </form>
+        <div id="query-analyzer-result"></div>
+      </section>
+    </section>
+
+    <!-- Data Integrity Tab -->
+    <section class="tab-content" id="integrity-tab">
+      <section class="panel">
+        <div class="toolbar"><h2>Data Integrity Validator</h2><button id="check-integrity" class="secondary">Run Check</button></div>
+        <div id="integrity-result"></div>
+      </section>
+    </section>
+
+
+
+    <!-- Replication Lag Tab -->
+    <section class="tab-content" id="replication-tab">
+      <section class="panel">
+        <div class="toolbar"><h2>Replication Lag Monitor</h2><button id="refresh-replication" class="secondary">Refresh</button></div>
+        <div id="replication-result"></div>
+      </section>
+    </section>
+
+    <!-- Custom Report Tab -->
+    <section class="tab-content" id="report-tab">
+      <section class="panel">
+        <h2>Custom Report Generator</h2>
+        <form id="report-form">
+          <label>Group By<select id="report-groupby"><option value="category">Category</option><option value="status">Status</option><option value="experimentToken">Experiment Token</option></select></label>
+          <label>Filters (JSON, optional)<textarea id="report-filters" placeholder='{"category":"finding","status":"open"}' rows="3"></textarea></label>
+          <label>Aggregations<select id="report-aggregations" multiple size="3"><option value="count">Count</option><option value="avgDescriptionLength">Avg Description Length</option><option value="oldest">Oldest Record</option><option value="newest">Newest Record</option></select></label>
+          <button type="submit">Generate Report</button>
+        </form>
+        <div id="report-result"></div>
+      </section>
+    </section>
+
+    <!-- Geospatial Tab -->
+    <section class="tab-content" id="locations-tab">
+      <section class="panel">
+        <h2>Geospatial Locations</h2>
+        <form id="location-form">
+          <label>Name<input id="location-name" required placeholder="Location name"></label>
+          <label>Longitude<input id="location-lng" type="number" step="any" required placeholder="e.g. -73.9857"></label>
+          <label>Latitude<input id="location-lat" type="number" step="any" required placeholder="e.g. 40.7484"></label>
+          <button type="submit">Add Location</button>
+        </form>
+        <form id="nearby-form">
+          <label>Find nearby within (meters)<input id="nearby-distance" type="number" value="10000"></label>
+          <button type="submit">Find Nearby</button>
+        </form>
+        <div id="locations-result"></div>
+      </section>
+    </section>
+  </main>
+  <template id="note-template"><article class="note"><div><span class="badge"></span><h3></h3><p></p><small></small></div><div class="note-actions"><button class="edit">Edit</button><button class="delete secondary">Delete</button></div></article></template>
+  <script src="/app.js"></script>
+</body>
+</html>

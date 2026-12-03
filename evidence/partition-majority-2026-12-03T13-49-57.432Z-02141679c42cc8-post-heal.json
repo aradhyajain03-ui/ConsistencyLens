@@ -1,0 +1,1 @@
+﻿{"event":"post_heal_majority_write_verification","experimentToken":"partition-majority-2026-12-03T13:49:57.432Z-02141679c42cc8","checkedAt":"2026-12-03T13:50:39.872Z","documentPresentAfterHeal":false,"interpretation":"The majority write was not committed across the replica set."}

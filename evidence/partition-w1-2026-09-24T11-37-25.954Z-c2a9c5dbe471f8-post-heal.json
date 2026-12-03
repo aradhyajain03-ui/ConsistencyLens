@@ -1,0 +1,1 @@
+﻿{"event":"post_heal_verification","experimentToken":"partition-w1-2026-09-24T11:37:25.954Z-c2a9c5dbe471f8","isolatedW1WritePresent":false,"majorityAnchorPresent":true,"checkedAt":"2026-09-24T11:38:07.265Z","interpretation":"The isolated w:1 write is absent after healing, while the majority anchor remains."}

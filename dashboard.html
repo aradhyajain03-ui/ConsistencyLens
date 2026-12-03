@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ConsistencyLens</title>
+  <style>
+    :root { --ink:#172033; --muted:#667085; --line:#e5e8ef; --surface:#ffffff; --page:#f6f8fb; --blue:#2f6fed; --green:#16865b; --amber:#af6800; --red:#b84343; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,Segoe UI,Arial,sans-serif; color:var(--ink); background:var(--page); }
+    header { background:linear-gradient(125deg,#14213d,#1d4ed8); color:#fff; padding:48px max(24px,calc((100% - 1080px)/2)); }
+    header p { max-width:700px; margin:10px 0 0; line-height:1.55; color:#dbeafe; }
+    h1 { margin:0; font-size:clamp(2rem,5vw,3.4rem); letter-spacing:-.04em; }
+    h2 { font-size:1.25rem; margin:0 0 16px; }
+    main { max-width:1080px; margin:0 auto; padding:28px 24px 56px; }
+    .summary { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:-20px; }
+    .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px; box-shadow:0 8px 24px rgba(16,24,40,.05); }
+    .metric { display:block; font-size:1.7rem; font-weight:750; margin:4px 0; }
+    .label,.eyebrow { color:var(--muted); font-size:.8rem; font-weight:650; letter-spacing:.06em; text-transform:uppercase; }
+    .good { color:var(--green); } .warn { color:var(--amber); } .bad { color:var(--red); }
+    section { margin-top:28px; }
+    .flow { display:grid; grid-template-columns:1fr auto 1fr auto 1fr; align-items:center; gap:10px; }
+    .node { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px; text-align:center; }
+    .node strong { display:block; font-size:1.05rem; } .node span { color:var(--muted); font-size:.86rem; }
+    .arrow { color:var(--blue); font-size:1.5rem; font-weight:bold; }
+    .timeline { position:relative; margin-left:10px; padding-left:28px; border-left:2px solid var(--line); }
+    .event { position:relative; padding:0 0 26px; }
+    .event:last-child { padding-bottom:0; }
+    .event::before { content:""; position:absolute; width:12px; height:12px; border-radius:50%; background:var(--blue); left:-35px; top:4px; box-shadow:0 0 0 4px var(--page); }
+    .event h3 { margin:0 0 6px; font-size:1rem; } .event p { margin:0; color:var(--muted); line-height:1.5; }
+    table { width:100%; border-collapse:collapse; font-size:.94rem; }
+    th,td { padding:13px 10px; text-align:left; border-bottom:1px solid var(--line); } th { color:var(--muted); font-weight:650; font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; }
+    .pill { display:inline-block; border-radius:999px; padding:4px 9px; font-size:.8rem; font-weight:700; } .pill.green { color:var(--green); background:#e7f7ef; } .pill.amber { color:var(--amber); background:#fff4db; }
+    .takeaway { border-left:4px solid var(--blue); padding:4px 0 4px 16px; color:#334155; line-height:1.55; }
+    footer { color:var(--muted); font-size:.85rem; margin-top:28px; }
+    @media (max-width:680px) { .summary { grid-template-columns:1fr; margin-top:18px; } .flow { grid-template-columns:1fr; } .arrow { transform:rotate(90deg); text-align:center; } header { padding-top:34px; padding-bottom:34px; } th:nth-child(3),td:nth-child(3) { display:none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">MongoDB CAP theorem project</div>
+    <h1>ConsistencyLens</h1>
+    <p>A controlled MongoDB replica-set experiment showing how write concern changes the balance between consistency and availability during a network partition.</p>
+  </header>
+  <main>
+    <div class="summary" aria-label="Experiment summary">
+      <article class="card"><span class="label">Replica set</span><span class="metric">3 nodes</span><span class="good">Healthy and replicated</span></article>
+      <article class="card"><span class="label">w:1 under partition</span><span class="metric bad">Rolled back</span><span>Locally acknowledged, not majority durable</span></article>
+      <article class="card"><span class="label">w:majority under partition</span><span class="metric good">Refused</span><span>Consistency protected over availability</span></article>
+    </div>
+
+    <section class="card">
+      <h2>Replica set used in the experiment</h2>
+      <div class="flow" aria-label="Three-node MongoDB replica set">
+        <div class="node"><strong>mongo1</strong><span>Initial primary</span></div><div class="arrow" aria-hidden="true">↔</div>
+        <div class="node"><strong>mongo2</strong><span>Secondary / new primary</span></div><div class="arrow" aria-hidden="true">↔</div>
+        <div class="node"><strong>mongo3</strong><span>Secondary</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>What happened during the partition</h2>
+      <div class="timeline">
+        <div class="event"><h3>1. Isolate mongo1</h3><p>The initial primary was disconnected from mongo2 and mongo3.</p></div>
+        <div class="event"><h3>2. Write with <code>w:1</code></h3><p>The isolated primary acknowledged the write, but it was not replicated to a majority.</p></div>
+        <div class="event"><h3>3. Elect a new primary</h3><p>mongo2 and mongo3 formed a majority and accepted a majority-confirmed anchor write.</p></div>
+        <div class="event"><h3>4. Heal and reconcile</h3><p>The isolated <code>w:1</code> document disappeared; the majority anchor remained.</p></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Write concern comparison</h2>
+      <table>
+        <thead><tr><th>Scenario</th><th>Client result</th><th>Observed outcome</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>Healthy cluster — <code>w:1</code></td><td><span class="pill green">Acknowledged</span></td><td>4–16 ms</td><td>Primary accepted the write.</td></tr>
+          <tr><td>Healthy cluster — <code>w:majority</code></td><td><span class="pill green">Acknowledged</span></td><td>6 ms</td><td>Majority replicated before acknowledgement.</td></tr>
+          <tr><td>Partitioned primary — <code>w:1</code></td><td><span class="pill amber">Acknowledged</span></td><td>Absent after healing</td><td>Available locally, but not durable through failover.</td></tr>
+          <tr><td>Partitioned primary — <code>w:majority</code></td><td><span class="pill amber">Not acknowledged</span></td><td>Not committed</td><td>MongoDB declined to promise consistency it could not provide.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Conclusion</h2>
+      <p class="takeaway">MongoDB did not lose a guaranteed write. It correctly distinguishes a local <code>w:1</code> acknowledgement from a majority-durable acknowledgement. During a partition, requiring <code>w:majority</code> preserves consistency by sacrificing write availability.</p>
+    </section>
+    <footer>Evidence JSON files and runnable experiment scripts are stored with this project.</footer>
+  </main>
+</body>
+</html>

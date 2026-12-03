@@ -1,0 +1,95 @@
+services:
+  mongo1:
+    image: mongo:7
+    container_name: consistencylens-mongo1
+    hostname: mongo1
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo1-data:/data/db
+      - ./scripts:/scripts:ro
+    networks:
+      - mongo-cluster
+
+  mongo2:
+    image: mongo:7
+    container_name: consistencylens-mongo2
+    hostname: mongo2
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongo2-data:/data/db
+      - ./scripts:/scripts:ro
+    networks:
+      - mongo-cluster
+
+  mongo3:
+    image: mongo:7
+    container_name: consistencylens-mongo3
+    hostname: mongo3
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27019:27017"
+    volumes:
+      - mongo3-data:/data/db
+      - ./scripts:/scripts:ro
+    networks:
+      - mongo-cluster
+
+  replica-set-init:
+    image: mongo:7
+    container_name: consistencylens-replica-set-init
+    depends_on:
+      - mongo1
+      - mongo2
+      - mongo3
+    volumes:
+      - ./scripts:/scripts:ro
+    entrypoint: ["mongosh", "mongodb://mongo1:27017/admin", "--quiet", "/scripts/init-replica-set.js"]
+    networks:
+      - mongo-cluster
+    restart: "no"
+
+  neo4j:
+    image: neo4j:5-community
+    container_name: consistencylens-neo4j
+    environment:
+      NEO4J_AUTH: neo4j/consistencylens
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j-data:/data
+      - ./neo4j:/import:ro
+    networks:
+      - mongo-cluster
+
+  app:
+    build: ./app
+    container_name: consistencylens-app
+    environment:
+      MONGODB_URI: mongodb://mongo1:27017,mongo2:27017,mongo3:27017/consistencylens?replicaSet=rs0
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: consistencylens
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mongo1
+      - mongo2
+      - mongo3
+      - neo4j
+    networks:
+      - mongo-cluster
+
+networks:
+  mongo-cluster:
+    name: consistencylens-mongo-cluster
+
+volumes:
+  mongo1-data:
+  mongo2-data:
+  mongo3-data:
+  neo4j-data:

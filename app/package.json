@@ -1,0 +1,16 @@
+{
+  "name": "consistencylens-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "topology:once": "node sync-topology.js",
+    "topology:watch": "node sync-topology.js --watch"
+  },
+  "dependencies": {
+    "express": "5.2.1",
+    "mongodb": "7.5.0",
+    "neo4j-driver": "5.28.1"
+  }
+}
