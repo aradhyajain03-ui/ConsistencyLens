@@ -85,6 +85,7 @@ After running `.\run-neo4j-graph.ps1`, open `http://localhost:7474` and execute:
 
 ---
 
-## Author
+## Authors
 
-**Aradhya Jain**
+- **Aradhya Saraf Jain**
+- **Lakshya Agarwal**
